@@ -19,6 +19,8 @@ REDIS_URL = f"redis://:{REDIS_PASSWORD}@redis:6379/0"
 
 # === MODEL CONFIG ===
 OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "openrouter/free")
+GROK_MODEL = os.getenv("GROK_MODEL", "grok-4.7")
+XAI_API_KEY = os.getenv("XAI_API_KEY", "")
 REASONING_ENABLED = os.getenv("REASONING_ENABLED", "true").lower() == "true"
 REASONING_EFFORT = os.getenv("REASONING_EFFORT", "medium")
 
@@ -176,15 +178,35 @@ def ollama_model() -> str:
 def openrouter_model() -> str:
     return OPENROUTER_MODEL or "openrouter/free"
 
-def resolve_model(for_backend: str = "auto") -> str:
+def grok_model() -> str:
+    return GROK_MODEL or "grok-4.7"
+
+
+def resolve_model(for_backend: str = "auto", prefer_grok: bool = False) -> str:
     """
-    for_backend: "ollama" | "openrouter" | "auto"
-    auto = ollama if LLM_PRIMARY==ollama else openrouter
+    Resolve model name based on backend intent.
+
+    for_backend:
+      - "ollama"     → local Ollama
+      - "openrouter" → OpenRouter (main hermes)
+      - "grok"       → xAI Grok (hermes-avangarde)
+      - "auto"       → follows LLM_PRIMARY / LLM_FALLBACK
+
+    prefer_grok=True forces Grok when calling Avangarde paths.
     """
+    if prefer_grok or for_backend == "grok":
+        return grok_model()
+
     if for_backend == "ollama":
         return ollama_model()
+
     if for_backend == "openrouter":
         return openrouter_model()
+
+    # auto
     if LLM_PRIMARY == "ollama":
         return ollama_model()
+    if LLM_PRIMARY == "grok":
+        return grok_model()
+    
     return openrouter_model()
