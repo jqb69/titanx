@@ -47,7 +47,7 @@ jobs:
           host: ${{ secrets.DIGITAL_OCEAN_IP }}
           username: root
           key: ${{ env.VALID_SSH_KEY }}
-          envs: OPENROUTER_KEY,OPENROUTER_MODEL,G_USER,G_TOKEN,P_PRIVATE_KEY,TWILIO_SID,TWILIO_AUTH_TOKEN,TWILIO_PHONE,GOOGLE_CLIENT_ID,RESEND_API_KEY,DO_API_TOKEN,EMAIL_FROM
+          envs: OPENROUTER_KEY,OPENROUTER_MODEL,G_USER,G_TOKEN,P_PRIVATE_KEY,X_API_KEY,GROK_MODEL,TWILIO_SID,TWILIO_AUTH_TOKEN,TWILIO_PHONE,GOOGLE_CLIENT_ID,RESEND_API_KEY,DO_API_TOKEN,EMAIL_FROM
           script_stop: true
           script: |
             set -euo pipefail
@@ -61,6 +61,8 @@ jobs:
         env:
           OPENROUTER_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENROUTER_MODEL: ${{ secrets.OPENROUTER_MODEL }}
+          X_KEY: ${{ secrets.X_API_KEY }}
+          GROK_MODEL: ${{ secrets.GROK_MODEL }}
           G_USER: ${{ secrets.GIT_USER }}
           G_TOKEN: ${{ secrets.GIT_TOKEN }}
           P_PRIVATE_KEY: ${{ secrets.PROJECT_PRIVATE_KEY }}
@@ -78,7 +80,7 @@ jobs:
           host: ${{ secrets.DIGITAL_OCEAN_IP }}
           username: ajax
           key: ${{ env.VALID_SSH_KEY }}
-          envs: OPENROUTER_KEY,OPENROUTER_MODEL,G_USER,G_TOKEN,P_PRIVATE_KEY
+          envs: OPENROUTER_KEY,OPENROUTER_MODEL,X_API_KEY,GROK_MODEL,G_USER,G_TOKEN,P_PRIVATE_KEY
           script_stop: true
           script: |
             set -euo pipefail
@@ -89,6 +91,8 @@ jobs:
         env:
           OPENROUTER_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENROUTER_MODEL: ${{ secrets.OPENROUTER_MODEL }}
+          X_KEY: ${{ secrets.X_API_KEY }}
+          GROK_MODEL: ${{ secrets.GROK_MODEL }}
           G_USER: ${{ secrets.GIT_USER }}
           G_TOKEN: ${{ secrets.GIT_TOKEN }}
           P_PRIVATE_KEY: ${{ secrets.PROJECT_PRIVATE_KEY }}
