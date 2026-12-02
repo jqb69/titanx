@@ -120,6 +120,7 @@ write_docker_compose() {
     local redis_pass="${1:?redis_pass missing}"
     local api_key="${2:?api_key missing}"
     local openrouter_model="${3:-openrouter/free}"
+    local grok_model="${4:-grok-4.7}"
 
     local RUNNER_UID=1000
     local RUNNER_GID=1000
@@ -205,7 +206,7 @@ services:
       - MEMORY_BACKEND=redis
       - TERMINAL_BACKEND=docker
       - API_SERVER_KEY=${api_key}
-      - OPENROUTER_MODEL=${openrouter_model}
+      - OPENROUTER_MODEL=${grok_model} 
       - WORKSPACE_DIR=/workspace
       - UPLOAD_DIR=/workspace/uploaded
       - HOST=0.0.0.0
@@ -323,7 +324,8 @@ configure_and_launch() {
     local llm_fallback=""
     local openrouter_model=""
     local email_from=""
-
+    local grok_model=""
+    local xai_key=""
 
     # ----------------------------------------------------------------------
     # 2️⃣ Dependency Assertions
@@ -397,6 +399,8 @@ configure_and_launch() {
             REDIS_PASSWORD) redis_pass="$val" ;;
             OPENROUTER_MODEL) openrouter_model="$val" ;;
             OPENROUTER_API_KEY) openrouter_api_key="$val" ;;
+            GROK_MODEL) grok_model="$val" ;;
+            X_API_KEY) xai_key="$val" ;;
             GIT_USER) git_user="$val" ;;
             GIT_TOKEN) github_token="$val" ;;
             SECRET_KEY) secret_key="$val" ;;
@@ -419,7 +423,10 @@ configure_and_launch() {
         openrouter_model="openrouter/free"
         log "⚠️ OPENROUTER_MODEL missing – using default openrouter free tier target"
     fi
-
+    if [[ -z "$grok_model" ]]; then
+        grok_model="grok-4.7"
+        log "⚠️ GROK_MODEL missing – using default grok-4.7"
+    fi
     rm -f "$temp_env"
     trap - EXIT
 
@@ -465,6 +472,10 @@ configure_and_launch() {
     if [[ -n "$openrouter_api_key" ]]; then
         upsert_env_entry "OPENROUTER_API_KEY" "$openrouter_api_key" "$env_file"
     fi
+    if [[ -n "$xai_key" ]]; then
+        upsert_env_entry "X_API_KEY" "$xai_key" "$env_file"
+        upsert_env_entry "XAI_API_KEY" "$xai_key" "$env_file"   # Hermes native name
+    fi
     if [[ -n "$git_user" ]]; then
         upsert_env_entry "GIT_USER" "$git_user" "$env_file"
     fi
@@ -474,6 +485,7 @@ configure_and_launch() {
     fi
     upsert_env_entry "REDIS_PASSWORD" "$redis_pass" "$env_file"
     upsert_env_entry "OPENROUTER_MODEL" "$openrouter_model" "$env_file"
+    upsert_env_entry "GROK_MODEL" "$grok_model" "$env_file"
     upsert_env_entry "API_KEY" "$API_KEY" "$env_file"
     if [[ -n "$secret_key" ]]; then
         upsert_env_entry "SECRET_KEY" "$secret_key" "$env_file"
@@ -516,7 +528,7 @@ configure_and_launch() {
     # ----------------------------------------------------------------------
     # 9️⃣ Render Compose + Entrypoint + Launch (3 parameters now)
     # ----------------------------------------------------------------------
-    write_docker_compose "$redis_pass" "$API_KEY" "$openrouter_model"
+    write_docker_compose "$redis_pass" "$API_KEY" "$openrouter_model" "$grok_model" 
 
     if [ ! -f "${HERMES_DATA}/entrypoint.sh" ]; then
     cat > "${HERMES_DATA}/entrypoint.sh" << 'EOF'
