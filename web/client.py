@@ -73,12 +73,17 @@ def post_to_hermes(url: str, headers: dict, messages: List[Dict], placeholder) -
     """Stream from one Hermes instance with full endpoint flexibility."""
     full_response = ""
     endpoints = getattr(config, "ENDPOINTS", ["/v1/chat/completions"])
+    # Choose model based on which agent we're calling
+    if "avangarde" in url.lower():
+        model = config.resolve_model(for_backend="grok")
+    else:
+        model = config.resolve_model(for_backend="openrouter")
 
     for endpoint in endpoints:
         full_url = f"{url.rstrip('/')}{endpoint}"
         try:
             payload = {
-                "model": config.resolve_model("openrouter"),
+                "model": model,
                 "messages": messages,
                 "stream": True,
             }
