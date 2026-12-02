@@ -15,6 +15,7 @@ generate_file() {
 
     local required_vars=(
         "OPENROUTER_API_KEY" "OPENROUTER_MODEL"
+        "X_API_KEY" "GROK_MODEL"
         "GIT_USER" "GIT_TOKEN"
         "PROJECT_PRIVATE_KEY"
         "TWILIO_SID" "TWILIO_AUTH_TOKEN" "TWILIO_PHONE"
@@ -25,6 +26,8 @@ generate_file() {
 
     [[ -z "${OPENROUTER_KEY:-}" ]] && error "OPENROUTER_KEY missing"
     [[ -z "${OPENROUTER_MODEL:-}" ]] && error "OPENROUTER_MODEL missing"
+    [[ -z "${X_KEY:-}" ]] && error "X_API_KEY missing"
+    [[ -z "${GROK_MODEL:-}" ]] && error "GROK_MODEL missing"
     [[ -z "${G_USER:-}" ]] && error "G_USER missing"
     [[ -z "${G_TOKEN:-}" ]] && error "G_TOKEN missing"
     [[ -z "${P_PRIVATE_KEY:-}" ]] && error "P_PRIVATE_KEY missing"
@@ -45,6 +48,8 @@ generate_file() {
     cat <<EOF > "$SECRETS_TXT"
 OPENROUTER_API_KEY=${OPENROUTER_KEY}
 OPENROUTER_MODEL=${OPENROUTER_MODEL}
+X_API_KEY=${X_KEY}
+GROK_MODEL=${GROK_MODEL}
 GIT_USER=${G_USER}
 GIT_TOKEN=${G_TOKEN}
 PROJECT_PRIVATE_KEY=${P_PRIVATE_KEY}
