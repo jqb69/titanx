@@ -207,6 +207,8 @@ services:
       - TERMINAL_BACKEND=docker
       - API_SERVER_KEY=${api_key}
       - OPENROUTER_MODEL=${grok_model} 
+      - HERMES_MODEL=${grok_model}
+      - HERMES_PROVIDER=xai
       - WORKSPACE_DIR=/workspace
       - UPLOAD_DIR=/workspace/uploaded
       - HOST=0.0.0.0
@@ -265,21 +267,21 @@ setup_llmvariables() {
 }
 
 setup_hermes_model_config() {
-    local data_dir="${1:-$HERMES_DATA}"
-    local openrouter_model="${2:-openrouter/free}"
-    local uid="${3:-1000}"
-    local gid="${4:-1000}"
+    local data_dir="$1"
+    local model="$2"
+    local provider="$3"
+    local uid="${4:-1000}"
+    local gid="${5:-1000}"
 
     mkdir -p "$data_dir"
-    # Hermes agent needs ≥64k context — use OpenRouter, not local 32k Qwen
     cat > "${data_dir}/config.yaml" << EOF
 model:
-  default: "${openrouter_model}"
-  provider: openrouter
+  default: "${model}"
+  provider: ${provider}
 EOF
     chown "${uid}:${gid}" "${data_dir}/config.yaml" 2>/dev/null || true
     chmod 644 "${data_dir}/config.yaml"
-    log "✓ Hermes → OpenRouter (${openrouter_model}); web chat uses Ollama separately"
+    log "✓ config.yaml → provider=${provider} model=${model} (${data_dir})"
 }
 
 setup_do_token_file() {
@@ -520,11 +522,13 @@ configure_and_launch() {
     setup_llmvariables "$env_file" "$ollama_base_url" "$ollama_model" \
     "${llm_primary:-ollama}" "${llm_fallback:-openrouter}"
 
+    # Main Hermes stays on OpenRouter
     setup_hermes_model_config \
-    "$HERMES_DATA" \
-    "${openrouter_model:-openrouter/free}" \
-    "$RUNNER_UID" \
-    "$RUNNER_GID"
+        "$HERMES_DATA" \
+        "${openrouter_model:-openrouter/free}" \
+        "openrouter" \
+        "$RUNNER_UID" \
+        "$RUNNER_GID"
     # ----------------------------------------------------------------------
     # 9️⃣ Render Compose + Entrypoint + Launch (3 parameters now)
     # ----------------------------------------------------------------------
@@ -534,10 +538,24 @@ configure_and_launch() {
     cat > "${HERMES_DATA}/entrypoint.sh" << 'EOF'
 #!/bin/bash
 set -e
+
+# Activate venv if present
 if [[ -f "/opt/hermes/.venv/bin/activate" ]]; then
     echo "[ENTRYPOINT] Activating image virtual environment..."
     source "/opt/hermes/.venv/bin/activate"
 fi
+
+# Avangarde override: if HERMES_PROVIDER=xai is set, rewrite config.yaml
+if [[ "${HERMES_PROVIDER:-}" == "xai" ]]; then
+    echo "[ENTRYPOINT] Avangarde detected → writing xai config"
+    cat > /opt/data/config.yaml << YAML
+model:
+    default: "${HERMES_MODEL:-grok-4.7}"
+    provider: xai
+YAML
+fi
+
+echo "[ENTRYPOINT] Launching Hermes Gateway on 0.0.0.0:8642..."
 exec /usr/local/bin/hermes gateway run --host 0.0.0.0 --port 8642
 EOF
     fi
