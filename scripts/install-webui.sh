@@ -179,7 +179,7 @@ EOF
 }
 EOF
 
-    log "✅ Override created using API_KEY from hermes.env"
+    log "✅ Override created using API_KEY from hermes.env!"
 }
 
 build_and_start() {
