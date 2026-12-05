@@ -268,20 +268,38 @@ setup_llmvariables() {
 
 setup_hermes_model_config() {
     local data_dir="$1"
-    local model="$2"
-    local provider="$3"
+    local openrouter_model="${2:-openrouter/free}"
+    local grok_model="${3:-grok-4.7}"
     local uid="${4:-1000}"
     local gid="${5:-1000}"
 
     mkdir -p "$data_dir"
-    cat > "${data_dir}/config.yaml" << EOF
+
+    # Named configs (never overwrite each other)
+    cat > "${data_dir}/config-openrouter.yaml" << EOF
 model:
-  default: "${model}"
-  provider: ${provider}
+  default: "${openrouter_model}"
+  provider: openrouter
 EOF
-    chown "${uid}:${gid}" "${data_dir}/config.yaml" 2>/dev/null || true
-    chmod 644 "${data_dir}/config.yaml"
-    log "✓ config.yaml → provider=${provider} model=${model} (${data_dir})"
+
+    cat > "${data_dir}/config-xai.yaml" << EOF
+model:
+  default: "${grok_model}"
+  provider: xai
+EOF
+
+    # Default config.yaml = OpenRouter (main Hermes)
+    cp "${data_dir}/config-openrouter.yaml" "${data_dir}/config.yaml"
+
+    chown "${uid}:${gid}" \
+        "${data_dir}/config.yaml" \
+        "${data_dir}/config-openrouter.yaml" \
+        "${data_dir}/config-xai.yaml" 2>/dev/null || true
+    chmod 644 "${data_dir}/config.yaml" \
+              "${data_dir}/config-openrouter.yaml" \
+              "${data_dir}/config-xai.yaml"
+
+    log "✓ Wrote config-openrouter.yaml + config-xai.yaml in ${data_dir}"
 }
 
 setup_do_token_file() {
@@ -526,9 +544,10 @@ configure_and_launch() {
     setup_hermes_model_config \
         "$HERMES_DATA" \
         "${openrouter_model:-openrouter/free}" \
-        "openrouter" \
+        "${grok_model:-grok-4.7}" \
         "$RUNNER_UID" \
         "$RUNNER_GID"
+
     # ----------------------------------------------------------------------
     # 9️⃣ Render Compose + Entrypoint + Launch (3 parameters now)
     # ----------------------------------------------------------------------
@@ -539,20 +558,18 @@ configure_and_launch() {
 #!/bin/bash
 set -e
 
-# Activate venv if present
 if [[ -f "/opt/hermes/.venv/bin/activate" ]]; then
     echo "[ENTRYPOINT] Activating image virtual environment..."
     source "/opt/hermes/.venv/bin/activate"
 fi
 
-# Avangarde override: if HERMES_PROVIDER=xai is set, rewrite config.yaml
+# Choose config based on env
 if [[ "${HERMES_PROVIDER:-}" == "xai" ]]; then
-    echo "[ENTRYPOINT] Avangarde detected → writing xai config"
-    cat > /opt/data/config.yaml << YAML
-model:
-    default: "${HERMES_MODEL:-grok-4.7}"
-    provider: xai
-YAML
+    echo "[ENTRYPOINT] Using xai config"
+    cp -f /opt/data/config-xai.yaml /opt/data/config.yaml
+else
+    echo "[ENTRYPOINT] Using openrouter config"
+    cp -f /opt/data/config-openrouter.yaml /opt/data/config.yaml
 fi
 
 echo "[ENTRYPOINT] Launching Hermes Gateway on 0.0.0.0:8642..."
