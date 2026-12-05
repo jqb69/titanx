@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/#!/bin/bash
 # scripts/install-webui.sh
 set -euo pipefail
 
@@ -132,6 +132,12 @@ services:
       - ${PROJECT_DIR}/web:/app
     networks:
       - titanx-net
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import os,redis; r=redis.from_url(os.environ['REDIS_URL'], socket_connect_timeout=3); exit(0 if r.ping() else 1)\""]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
 
   caddy:
     image: caddy:2-alpine
