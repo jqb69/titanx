@@ -15,7 +15,7 @@ def _redis():
     return Redis.from_url(
         config.REDIS_URL,
         socket_connect_timeout=5,
-        socket_timeout=5,
+        socket_timeout=35,
         decode_responses=True,
     )
 
