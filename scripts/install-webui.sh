@@ -1,4 +1,4 @@
-#!/#!/bin/bash
+#!/bin/bash
 # scripts/install-webui.sh
 set -euo pipefail
 
